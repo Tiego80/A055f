@@ -1,7 +1,6 @@
 name: A055f VANILLA cam-test
 
 on:
-  push:
   workflow_dispatch:
 
 jobs:

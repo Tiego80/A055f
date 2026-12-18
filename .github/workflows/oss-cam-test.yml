@@ -1,0 +1,48 @@
+name: A055f Samsung OSS cam-test
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      oss_zip_url:
+        description: 'Direct URL to the official Samsung OSS zip (from browser download link)'
+        required: false
+        default: ''
+
+jobs:
+  build:
+    name: Build official-OSS vanilla Image (a05m)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Checkout (toolchain + scripts only)
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flex bison bc libssl-dev unzip p7zip-full curl
+
+      - name: Fetch official Samsung OSS kernel source
+        id: fetch
+        env:
+          OSS_ZIP_URL: ${{ inputs.oss_zip_url }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/fetch-oss-kernel.sh
+
+      - name: Build kernel (defconfig + Image)
+        if: steps.fetch.outputs.has_source == 'true'
+        run: bash ci/build-oss.sh
+
+      - name: Upload artifact
+        if: steps.fetch.outputs.has_source == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-a05m-OSS-A055FXXS5CXF4-VANILLA-cam-test
+          path: dist/
+          if-no-files-found: error
