@@ -1,0 +1,34 @@
+name: A055f VANILLA cam-test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build vanilla Image (a05m)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flex bison bc libssl-dev
+
+      - name: Build kernel (tree's build_kernel.sh flow)
+        run: bash ci/build.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-a05m-physwizz-A055f-VANILLA-cam-test
+          path: dist/
+          if-no-files-found: error
